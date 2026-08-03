@@ -1,0 +1,70 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>List Property - RentEasy Kenya</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;background:#f6fef9;color:#101828}
+.container{max-width:700px;margin:0 auto;padding:20px}
+.header{height:64px;background:#fff;border-bottom:1px solid #dcfce7;display:flex;align-items:center;padding:0 20px;position:sticky;top:0}
+.card{background:#fff;border:1px solid #dcfce7;border-radius:20px;padding:24px;margin-top:20px}
+input,textarea,select{width:100%;padding:12px 14px;border:1px solid #dcfce7;border-radius:12px;margin-top:8px;background:#f9fffa}
+label{font-size:13px;font-weight:700;color:#052e16;margin-top:16px;display:block}
+.btn-green{background:#16a34a;color:#fff;border:0;border-radius:999px;padding:14px 22px;font-weight:800;cursor:pointer;width:100%;margin-top:20px}
+.alert{background:#dcfce7;border:1px solid #86efac;color:#065f46;border-radius:12px;padding:12px;font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="header"><a href="index.html" style="font-weight:900;color:#065f46">← Back to RentEasy</a></div>
+<div class="container">
+<h1 style="margin-top:10px;font-size:26px;color:#052e16">List Your Property</h1>
+<p style="color:#667085;font-size:14px">Submit details, then complete secure M-Pesa payment. Approved in 10 mins.</p>
+<div class="card">
+<div class="alert">Listing Fee: KSh 300 (Bedsitter) / KSh 500 (Apartment/House) • Secure M-Pesa • Approved in 10 mins</div>
+<label>Title</label><input id="title" placeholder="e.g. 2BR in Kileleshwa">
+<label>Location / Area</label><input id="location" placeholder="e.g. Kileleshwa, Nairobi">
+<label>Price / Rent (KSh)</label><input id="price" type="number" placeholder="e.g. 35000">
+<label>Rooms / Bedrooms</label><input id="rooms" placeholder="e.g. 2">
+<label>Bathrooms</label><input id="bathrooms" placeholder="e.g. 1">
+<label>Type</label><select id="type"><option>Apartment</option><option>Bedsitter</option><option>House</option></select>
+<label>Description</label><textarea id="description" rows="4" placeholder="Describe the house..."></textarea>
+<label>M-Pesa Code</label><input id="mpesa" placeholder="e.g. e.g. QGH... (from M-Pesa SMS)...">
+<label>Property Image</label><input id="imageFile" type="file" accept="image/*">
+<div id="status" style="margin-top:12px;font-size:13px;color:#16a34a"></div>
+<button class="btn-green" onclick="submitProperty()">Submit Listing</button>
+</div>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"YOUR_API_KEY",authDomain:"YOUR_PROJECT.firebaseapp.com",projectId:"YOUR_PROJECT_ID",storageBucket:"YOUR_PROJECT.appspot.com",messagingSenderId:"YOUR_SENDER_ID",appId:"YOUR_APP_ID"};
+let db; try{db=getFirestore(initializeApp(firebaseConfig))}catch(e){}
+const CLOUD_NAME='YOUR_CLOUDINARY_CLOUD_NAME';
+const UPLOAD_PRESET='YOUR_UPLOAD_PRESET';
+async function uploadImage(file){
+ const fd=new FormData(); fd.append('file',file); fd.append('upload_preset',UPLOAD_PRESET);
+ const res=await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,{method:'POST',body:fd});
+ const data=await res.json(); if(!data.secure_url) throw new Error('Cloudinary upload failed: '+JSON.stringify(data)); return data.secure_url;
+}
+window.submitProperty=async()=>{
+ const btn=document.querySelector('.btn-green'); const status=document.getElementById('status');
+ const title=document.getElementById('title').value.trim(); const location=document.getElementById('location').value.trim();
+ const price=document.getElementById('price').value.trim(); const rooms=document.getElementById('rooms').value.trim();
+ const bathrooms=document.getElementById('bathrooms').value.trim(); const type=document.getElementById('type').value;
+ const description=document.getElementById('description').value.trim(); const mpesa=document.getElementById('mpesa').value.trim();
+ const file=document.getElementById('imageFile').files[0];
+ if(!title||!location||!price||!file){alert('Fill title, location, price and image');return}
+ btn.textContent='Uploading...'; btn.disabled=true;
+ try{
+   status.textContent='Uploading image to Cloudinary...';
+   const imageUrl=await uploadImage(file);
+   status.textContent='Saving to Firebase...';
+   await addDoc(collection(db,'properties'),{title,location,price,rooms,bathrooms,type,description,mpesa,image:imageUrl,createdAt:new Date()});
+   status.textContent='✅ Listed! Redirecting...';
+   setTimeout(()=>location.href='index.html',1500);
+ }catch(err){status.textContent='Error: '+err.message; btn.textContent='Submit Listing'; btn.disabled=false; console.error(err)}
+}
+</script>
+</body>
+</html>
